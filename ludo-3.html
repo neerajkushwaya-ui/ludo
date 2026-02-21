@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ludo Ultimate - Rank System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Rajdhani:wght@400;600;700&family=Bebas+Neue&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ─────────────── DESIGN TOKENS ─────────────── */
+        :root {
+            --red: #E63946;
+            --green: #2DC653;
+            --yellow: #F4A716;
+            --blue: #2979FF;
+            --bg: #0A0E1A;
+            --surface: #131929;
+            --surface2: #1C2438;
+            --gold: #D4AF37;
+            --gold-light: #F0D060;
+            --text: #F0EAD6;
+            --text-muted: #8892A4;
+            --board-bg: #FFF8E7;
+            --board-cell: #F5EDD8;
+            --safe-color: #D4AF37;
+            --radius-lg: 24px;
+            --radius-md: 14px;
+            --radius-sm: 8px;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Rajdhani', sans-serif;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: clip;
+            padding-bottom: 80px;
+            position: relative;
+        }
+
+        /* ─── Animated background ─── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 10%, rgba(212, 175, 55, 0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(41, 121, 255, 0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 30% at 60% 40%, rgba(230, 57, 70, 0.05) 0%, transparent 60%);
+            animation: bgShift 12s ease-in-out infinite alternate;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes bgShift {
+            0% {
+                opacity: 0.6;
+                transform: scale(1);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+        }
+
+        /* ─────────────── SETUP SCREEN ─────────────── */
+        #setup-screen {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 14, 26, 0.97);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .setup-card {
+            background: var(--surface);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            border-radius: var(--radius-lg);
+            padding: 36px 28px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 0 60px rgba(212, 175, 55, 0.1), var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .setup-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+        }
+
+        .game-logo {
+            font-family: 'Cinzel', serif;
+            font-size: 2.4rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 3px;
+            margin-bottom: 4px;
+            animation: shimmer 3s linear infinite;
+            background-size: 200%;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            100% {
+                background-position: 200% 50%;
+            }
+        }
+
+        .game-subtitle {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-bottom: 32px;
+        }
+
+        .setup-label {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-align: left;
+        }
+
+        .setup-group {
+            margin-bottom: 22px;
+        }
+
+        /* Pill selector */
+        .pill-group {
+            display: flex;
+            gap: 8px;
+            background: var(--surface2);
+            border-radius: 50px;
+            padding: 4px;
+        }
+
+        .pill {
+            flex: 1;
+            padding: 10px 0;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .pill.active {
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            color: #000;
+            box-shadow: 0 2px 12px rgba(212, 175, 55, 0.4);
+        }
+
+        /* Token dot pills */
+        .dot-group {
+            display: flex;
+            gap: 8px;
+            background: var(--surface2);
+            border-radius: 50px;
+            padding: 4px;
+        }
+
+        .dot-pill {
+            flex: 1;
+            padding: 10px 0;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            transition: all 0.25s ease;
+        }
+
+        .dot-pill.active {
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            box-shadow: 0 2px 12px rgba(212, 175, 55, 0.4);
+        }
+
+        .dot-pip {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: background 0.2s;
+        }
+
+        .dot-pill.active .dot-pip {
+            background: #000;
+        }
+
+        /* Sound toggle */
+        .sound-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .sound-btn {
+            background: var(--surface2);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 50px;
+            padding: 8px 18px;
+            color: var(--text-muted);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sound-btn.active {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        /* Start button */
+        .start-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #B8860B, var(--gold), var(--gold-light), var(--gold));
+            background-size: 200%;
+            color: #000;
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.4);
+            animation: btnShimmer 2s linear infinite;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .start-btn:active {
+            transform: scale(0.97);
+            box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+        }
+
+        @keyframes btnShimmer {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            100% {
+                background-position: 200% 50%;
+            }
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 999;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 0.6;
+            }
+
+            90% {
+                opacity: 0.3;
+            }
+
+            100% {
+                transform: translateY(-10vh) scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* ─────────────── TURN BANNER ─────────────── */
+        #turn-banner {
+            width: 100%;
+            max-width: 470px;
+            border-radius: var(--radius-md);
+            padding: 12px 20px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            margin-top: 8px;
+            animation: slideDown 0.3s ease;
+            position: relative;
+            z-index: 10;
+            transition: background 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .banner-player {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .banner-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .banner-name {
+            font-family: 'Cinzel', serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .banner-sub {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .banner-dice-val {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2rem;
+            color: #fff;
+            line-height: 1;
+            min-width: 30px;
+            text-align: right;
+        }
+
+        /* ─────────────── BOARD ─────────────── */
+        #board-wrapper {
+            display: none;
+            padding: 6px;
+            background: linear-gradient(135deg, #B8860B, var(--gold), var(--gold-light), var(--gold), #B8860B);
+            border-radius: 36px;
+            box-shadow: 0 0 40px rgba(212, 175, 55, 0.25), var(--shadow);
+            position: relative;
+            z-index: 10;
+            transition: box-shadow 0.4s ease;
+        }
+
+        #ludo-board {
+            width: min(92vw, 450px);
+            height: min(92vw, 450px);
+            background: var(--board-bg);
+            border-radius: 30px;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+            position: relative;
+        }
+
+        /* Home zones */
+        .home {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            padding: 16%;
+            gap: 10px;
+            position: relative;
+        }
+
+        .home.red {
+            background: linear-gradient(135deg, var(--red), #c0392b);
+        }
+
+        .home.green {
+            background: linear-gradient(135deg, var(--green), #1e8c3a);
+        }
+
+        .home.yellow {
+            background: linear-gradient(135deg, var(--yellow), #c57c00);
+        }
+
+        .home.blue {
+            background: linear-gradient(135deg, var(--blue), #1a5cbf);
+        }
+
+        .dot-slot {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Rank Badge */
+        .rank-badge {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Cinzel', serif;
+            font-size: 1.6rem;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+            z-index: 200;
+            background: rgba(0, 0, 0, 0.35);
+            width: 100%;
+            height: 100%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            backdrop-filter: blur(4px);
+        }
+
+        /* Path cells */
+        .cell {
+            border: 0.5px solid rgba(180, 160, 120, 0.3);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--board-cell);
+        }
+
+        .cell.safe::after {
+            content: '★';
+            font-size: 0.5rem;
+            color: var(--safe-color);
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            line-height: 1;
+        }
+
+        .p-red {
+            background: rgba(230, 57, 70, 0.25) !important;
+        }
+
+        .p-green {
+            background: rgba(45, 198, 83, 0.25) !important;
+        }
+
+        .p-yellow {
+            background: rgba(244, 167, 22, 0.25) !important;
+        }
+
+        .p-blue {
+            background: rgba(41, 121, 255, 0.25) !important;
+        }
+
+        /* ─────────────── TOKENS ─────────────── */
+        .token {
+            width: 78%;
+            height: 78%;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            z-index: 10;
+            position: absolute;
+            transition: transform 0.18s ease;
+            box-shadow:
+                0 4px 8px rgba(0, 0, 0, 0.5),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.25),
+                inset 0 3px 6px rgba(255, 255, 255, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: bold;
+        }
+
+        .token::after {
+            content: '♛';
+            font-size: 0.55em;
+            opacity: 0.7;
+        }
+
+        .token.active {
+            animation: tokenPulse 0.7s ease-in-out infinite alternate;
+            z-index: 100;
+            border-color: gold;
+        }
+
+        @keyframes tokenPulse {
+            from {
+                transform: scale(1);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(255, 215, 0, 0.4);
+            }
+
+            to {
+                transform: scale(1.18);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5), 0 0 0 8px rgba(255, 215, 0, 0);
+            }
+        }
+
+        /* ─────────────── DICE (fixed to viewport, outside board corners) ─────────────── */
+        #dice-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            position: fixed;
+            /* viewport coords – never clipped on mobile */
+            z-index: 500;
+            pointer-events: none;
+            transition: top 0.4s cubic-bezier(0.34, 1.3, 0.64, 1),
+                left 0.4s cubic-bezier(0.34, 1.3, 0.64, 1);
+        }
+
+        #dice-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            background: rgba(19, 25, 41, 0.92);
+            backdrop-filter: blur(6px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 0 3px transparent;
+            transition: box-shadow 0.3s, transform 0.15s, border-color 0.3s;
+            position: relative;
+            pointer-events: auto;
+        }
+
+        #dice-btn:active {
+            transform: scale(0.93);
+        }
+
+        #dice-btn.rolling {
+            animation: diceFlip 0.12s linear infinite;
+        }
+
+        @keyframes diceFlip {
+            0% {
+                transform: rotateX(0deg) rotateZ(0deg);
+            }
+
+            33% {
+                transform: rotateX(90deg) rotateZ(10deg);
+            }
+
+            66% {
+                transform: rotateX(180deg) rotateZ(-10deg);
+            }
+
+            100% {
+                transform: rotateX(360deg) rotateZ(0deg);
+            }
+        }
+
+        /* SVG dice face */
+        .dice-face {
+            width: 38px;
+            height: 38px;
+        }
+
+        .dice-pip {
+            fill: var(--text);
+            transition: fill 0.2s;
+        }
+
+        .dice-bg {
+            fill: transparent;
+        }
+
+        .dice-label {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        /* ─────────────── RESTART ─────────────── */
+        .action-row {
+            display: none;
+            gap: 12px;
+            margin-top: 8px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .action-btn {
+            padding: 9px 22px;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: var(--surface);
+            color: var(--text-muted);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        /* ─────────────── WIN MODAL ─────────────── */
+        #win-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 14, 26, 0.95);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .win-card {
+            background: var(--surface);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: var(--radius-lg);
+            padding: 36px 28px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 0 80px rgba(212, 175, 55, 0.15), var(--shadow);
+            position: relative;
+            overflow: hidden;
+            animation: winCardIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes winCardIn {
+            from {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .win-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+        }
+
+        .win-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+            margin-bottom: 24px;
+        }
+
+        .rank-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+
+        .rank-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            background: var(--surface2);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            animation: rankCardIn 0.4s ease both;
+        }
+
+        @keyframes rankCardIn {
+            from {
+                transform: translateX(-30px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .rank-medal {
+            font-size: 1.5rem;
+        }
+
+        .rank-color-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .rank-player-name {
+            font-family: 'Cinzel', serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+            flex: 1;
+            text-align: left;
+        }
+
+        .win-btns {
+            display: flex;
+            gap: 12px;
+        }
+
+        .win-btn {
+            flex: 1;
+            padding: 13px;
+            border-radius: 50px;
+            border: none;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .win-btn.primary {
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            color: #000;
+        }
+
+        .win-btn.secondary {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* ─────────────── CONFETTI ─────────────── */
+        .confetti-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1999;
+            overflow: hidden;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 8px;
+            height: 12px;
+            opacity: 0;
+            animation: confettiFall linear both;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-20px) rotate(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(105vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* ─────────────── AD CONTAINER ─────────────── */
+        #ad-wrap {
+            margin-top: 16px;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #ad-wrap-label {
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+
+        #ad-container {
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Floating particles (setup screen bg) -->
+    <div class="particles" id="particles"></div>
+
+    <!-- ═══════════ SETUP SCREEN ═══════════ -->
+    <div id="setup-screen">
+        <div class="setup-card">
+            <div class="game-logo">LUDO</div>
+            <div class="game-subtitle">ULTIMATE · RANK SYSTEM</div>
+
+            <div class="setup-group">
+                <div class="setup-label">Players</div>
+                <div class="pill-group" id="player-pills">
+                    <button class="pill" data-val="2" onclick="selectPill('player-pills',this)">2</button>
+                    <button class="pill" data-val="3" onclick="selectPill('player-pills',this)">3</button>
+                    <button class="pill active" data-val="4" onclick="selectPill('player-pills',this)">4</button>
+                </div>
+            </div>
+
+            <div class="setup-group">
+                <div class="setup-label">Tokens per Player</div>
+                <div class="dot-group" id="token-pills">
+                    <button class="dot-pill" data-val="1" onclick="selectPill('token-pills',this)">
+                        <span class="dot-pip"></span>
+                    </button>
+                    <button class="dot-pill" data-val="2" onclick="selectPill('token-pills',this)">
+                        <span class="dot-pip"></span><span class="dot-pip"></span>
+                    </button>
+                    <button class="dot-pill" data-val="3" onclick="selectPill('token-pills',this)">
+                        <span class="dot-pip"></span><span class="dot-pip"></span><span class="dot-pip"></span>
+                    </button>
+                    <button class="dot-pill active" data-val="4" onclick="selectPill('token-pills',this)">
+                        <span class="dot-pip"></span><span class="dot-pip"></span>
+                        <span class="dot-pip"></span><span class="dot-pip"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sound-row">
+                <button class="sound-btn active" id="sfx-btn" onclick="toggleSound('sfx')">🔊 Sound</button>
+                <button class="sound-btn active" id="haptic-btn" onclick="toggleSound('haptic')">📳 Haptic</button>
+            </div>
+
+            <button class="start-btn" onclick="startGame()">▶ &nbsp;START GAME</button>
+        </div>
+    </div>
+
+    <!-- ═══════════ WIN MODAL ═══════════ -->
+    <div id="win-modal">
+        <div class="confetti-container" id="confetti-box"></div>
+        <div class="win-card">
+            <div class="win-title">🏆 &nbsp;GAME OVER</div>
+            <div class="rank-cards" id="rank-list"></div>
+            <div class="win-btns">
+                <button class="win-btn primary" onclick="location.reload()">▶ &nbsp;REMATCH</button>
+                <button class="win-btn secondary" onclick="location.reload()">⌂ &nbsp;MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ TURN BANNER ═══════════ -->
+    <div id="turn-banner">
+        <div class="banner-player">
+            <div class="banner-icon" id="banner-icon">♟</div>
+            <div>
+                <div class="banner-name" id="banner-name">RED</div>
+                <div class="banner-sub" id="banner-sub">Tap dice to roll</div>
+            </div>
+        </div>
+        <div class="banner-dice-val" id="banner-dice">–</div>
+    </div>
+
+    <!-- ═══════════ BOARD ═══════════ -->
+    <div id="board-wrapper">
+        <div id="ludo-board">
+            <div class="home red" id="h-red" style="grid-area:1/1/7/7">
+                <div class="rank-badge" id="rank-red"></div>
+                <div class="dot-slot" id="s-red-0"></div>
+                <div class="dot-slot" id="s-red-1"></div>
+                <div class="dot-slot" id="s-red-2"></div>
+                <div class="dot-slot" id="s-red-3"></div>
+            </div>
+            <div class="home green" id="h-green" style="grid-area:1/10/7/16">
+                <div class="rank-badge" id="rank-green"></div>
+                <div class="dot-slot" id="s-green-0"></div>
+                <div class="dot-slot" id="s-green-1"></div>
+                <div class="dot-slot" id="s-green-2"></div>
+                <div class="dot-slot" id="s-green-3"></div>
+            </div>
+            <div class="home blue" id="h-blue" style="grid-area:10/1/16/7">
+                <div class="rank-badge" id="rank-blue"></div>
+                <div class="dot-slot" id="s-blue-0"></div>
+                <div class="dot-slot" id="s-blue-1"></div>
+                <div class="dot-slot" id="s-blue-2"></div>
+                <div class="dot-slot" id="s-blue-3"></div>
+            </div>
+            <div class="home yellow" id="h-yellow" style="grid-area:10/10/16/16">
+                <div class="rank-badge" id="rank-yellow"></div>
+                <div class="dot-slot" id="s-yellow-0"></div>
+                <div class="dot-slot" id="s-yellow-1"></div>
+                <div class="dot-slot" id="s-yellow-2"></div>
+                <div class="dot-slot" id="s-yellow-3"></div>
+            </div>
+        </div>
+        <!-- Dice floats OUTSIDE the board at each player's outer corner -->
+        <div id="dice-area">
+            <button id="dice-btn" onclick="rollDice()">
+                <svg class="dice-face" id="dice-svg" viewBox="0 0 48 48">
+                    <rect class="dice-bg" x="0" y="0" width="48" height="48" rx="8" />
+                    <g id="dice-pips"></g>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+
+
+    <!-- ═══════════ ACTION ROW ═══════════ -->
+    <div class="action-row" id="action-row">
+        <button class="action-btn" onclick="location.reload()">↺ Restart</button>
+        <button class="action-btn" onclick="location.reload()">⌂ Menu</button>
+    </div>
+
+    <!-- ═══════════ AD ═══════════ -->
+    <div id="ad-wrap">
+        <span id="ad-wrap-label">Advertisement</span>
+        <div id="ad-container">
+            <script>
+                atOptions = {
+                    'key': '761fabc8b2d7e43e34c60d8a701e1ddc',
+                    'format': 'iframe',
+                    'height': 50,
+                    'width': 320,
+                    'params': {}
+                };
+            </script>
+            <script src="https://www.highperformanceformat.com/761fabc8b2d7e43e34c60d8a701e1ddc/invoke.js"></script>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════
+        //  SETTINGS
+        // ═══════════════════════════════════════════
+        let sfxEnabled = true, hapticEnabled = true;
+
+        function toggleSound(type) {
+            if (type === 'sfx') {
+                sfxEnabled = !sfxEnabled;
+                document.getElementById('sfx-btn').classList.toggle('active', sfxEnabled);
+            } else {
+                hapticEnabled = !hapticEnabled;
+                document.getElementById('haptic-btn').classList.toggle('active', hapticEnabled);
+            }
+        }
+
+        // ── Pill selector ──
+        function selectPill(groupId, btn) {
+            document.querySelectorAll(`#${groupId} .pill, #${groupId} .dot-pill`).forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // ── Floating particles ──
+        (function spawnParticles() {
+            const container = document.getElementById('particles');
+            const colors = ['#D4AF37', '#E63946', '#2DC653', '#F4A716', '#2979FF'];
+            for (let i = 0; i < 18; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                const size = Math.random() * 6 + 3;
+                p.style.cssText = `
+            width:${size}px; height:${size}px;
+            background:${colors[i % colors.length]};
+            left:${Math.random() * 100}%;
+            animation-duration:${Math.random() * 8 + 6}s;
+            animation-delay:${Math.random() * 8}s;
+        `;
+                container.appendChild(p);
+            }
+        })();
+
+        // ═══════════════════════════════════════════
+        //  AUDIO (Web Audio API)
+        // ═══════════════════════════════════════════
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSfx(freq, type, dur, vol = 0.06) {
+            if (!sfxEnabled) return;
+            try {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = type; o.frequency.value = freq;
+                g.gain.setValueAtTime(vol, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                o.start(); o.stop(audioCtx.currentTime + dur);
+            } catch (e) { }
+        }
+
+        function playWin() {
+            if (!sfxEnabled) return;
+            [523, 659, 784, 1047].forEach((f, i) => {
+                setTimeout(() => playSfx(f, 'triangle', 0.3, 0.1), i * 120);
+            });
+        }
+
+        function playCapture() {
+            playSfx(200, 'sawtooth', 0.12, 0.08);
+            setTimeout(() => playSfx(150, 'sawtooth', 0.1, 0.08), 80);
+        }
+
+        function vibrate(pattern) {
+            if (!hapticEnabled) return;
+            if (navigator.vibrate) navigator.vibrate(pattern);
+        }
+
+        // ═══════════════════════════════════════════
+        //  GAME STATE
+        // ═══════════════════════════════════════════
+        let players = [], winners = [], turnIdx = 0, diceVal = 0;
+        let rolling = false, moving = false, tokensCount = 4;
+        let gameState = {};
+
+        const colorHex = {
+            red: '#E63946', green: '#2DC653',
+            yellow: '#F4A716', blue: '#2979FF'
+        };
+        const safeSquares = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+
+        const path = [
+            [7, 1], [7, 2], [7, 3], [7, 4], [7, 5], [7, 6],
+            [6, 6], [5, 6], [4, 6], [3, 6], [2, 6], [1, 6],
+            [1, 7], [1, 8], [1, 9],
+            [2, 9], [3, 9], [4, 9], [5, 9], [6, 9],
+            [7, 10], [7, 11], [7, 12], [7, 13], [7, 14], [7, 15],
+            [8, 15], [9, 15],
+            [9, 14], [9, 13], [9, 12], [9, 11], [9, 10],
+            [9, 9], [10, 9], [11, 9], [12, 9], [13, 9], [14, 9], [15, 9],
+            [15, 8], [15, 7],
+            [15, 6], [14, 6], [13, 6], [12, 6], [11, 6], [10, 6],
+            [9, 5], [9, 4], [9, 3], [9, 2], [9, 1], [8, 1]
+        ];
+
+        const startIdx = { red: 0, green: 13, yellow: 26, blue: 39 };
+
+        const homePaths = {
+            red: [[8, 2], [8, 3], [8, 4], [8, 5], [8, 6], [8, 7]],
+            green: [[2, 8], [3, 8], [4, 8], [5, 8], [6, 8], [7, 8]],
+            yellow: [[8, 14], [8, 13], [8, 12], [8, 11], [8, 10], [8, 9]],
+            blue: [[14, 8], [13, 8], [12, 8], [11, 8], [10, 8], [9, 8]]
+        };
+
+        // ═══════════════════════════════════════════
+        //  DICE FACE SVG
+        // ═══════════════════════════════════════════
+        const pipPositions = {
+            1: [[24, 24]],
+            2: [[14, 14], [34, 34]],
+            3: [[14, 14], [24, 24], [34, 34]],
+            4: [[14, 14], [34, 14], [14, 34], [34, 34]],
+            5: [[14, 14], [34, 14], [24, 24], [14, 34], [34, 34]],
+            6: [[14, 12], [34, 12], [14, 24], [34, 24], [14, 36], [34, 36]]
+        };
+
+        function renderDiceFace(val) {
+            const g = document.getElementById('dice-pips');
+            g.innerHTML = '';
+            (pipPositions[val] || []).forEach(([cx, cy]) => {
+                const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                c.setAttribute('cx', cx); c.setAttribute('cy', cy);
+                c.setAttribute('r', '4');
+                c.setAttribute('class', 'dice-pip');
+                g.appendChild(c);
+            });
+        }
+
+        // ═══════════════════════════════════════════
+        //  START GAME
+        // ═══════════════════════════════════════════
+        function startGame() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const pCount = parseInt(document.querySelector('#player-pills .pill.active').dataset.val);
+            tokensCount = parseInt(document.querySelector('#token-pills .dot-pill.active').dataset.val);
+
+            if (pCount === 2) players = ['red', 'yellow'];
+            else if (pCount === 3) players = ['red', 'green', 'yellow'];
+            else players = ['red', 'green', 'yellow', 'blue'];
+
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('board-wrapper').style.display = 'block';
+            document.getElementById('turn-banner').style.display = 'flex';
+            // #dice-area is inside the board, no need to show it separately
+            document.getElementById('dice-area').style.display = 'flex';
+            document.getElementById('action-row').style.display = 'flex';
+
+            initBoard();
+        }
+
+        // ═══════════════════════════════════════════
+        //  INIT BOARD
+        // ═══════════════════════════════════════════
+        function initBoard() {
+            const b = document.getElementById('ludo-board');
+
+            path.forEach((pos, i) => {
+                const c = document.createElement('div');
+                c.className = 'cell' + (safeSquares.has(i) ? ' safe' : '');
+                c.id = `c-p-${i}`;
+                c.style.gridArea = `${pos[0]}/${pos[1]}`;
+                b.appendChild(c);
+            });
+
+            players.forEach(color => {
+                gameState[color] = Array(tokensCount).fill(-1);
+
+                // Colored home path cells
+                homePaths[color].forEach((pos, i) => {
+                    const c = document.createElement('div');
+                    c.className = `cell p-${color}`;
+                    c.id = `c-h-${color}-${i}`;
+                    c.style.gridArea = `${pos[0]}/${pos[1]}`;
+                    b.appendChild(c);
+                });
+
+                // Tokens in home slots
+                for (let i = 0; i < tokensCount; i++) {
+                    const s = document.getElementById(`s-${color}-${i}`);
+                    s.style.display = 'flex';
+                    const t = document.createElement('div');
+                    t.className = 'token';
+                    t.id = `tk-${color}-${i}`;
+                    t.style.background = `radial-gradient(circle at 35% 35%, ${lighten(colorHex[color])}, ${colorHex[color]})`;
+                    t.onclick = () => moveToken(color, i);
+                    s.appendChild(t);
+                }
+            });
+
+            renderDiceFace(6);
+            updateTurn();
+        }
+
+        function lighten(hex) {
+            // Mix with white ~40%
+            const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+            const lr = Math.round(r + (255 - r) * 0.4), lg = Math.round(g + (255 - g) * 0.4), lb = Math.round(b + (255 - b) * 0.4);
+            return `rgb(${lr},${lg},${lb})`;
+        }
+
+        // ═══════════════════════════════════════════
+        //  DICE ROLL
+        // ═══════════════════════════════════════════
+        function rollDice() {
+            if (rolling || moving) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            rolling = true;
+
+            const btn = document.getElementById('dice-btn');
+            btn.classList.add('rolling');
+            vibrate([30, 20, 30]);
+
+            let c = 0;
+            const itv = setInterval(() => {
+                const rnd = Math.floor(Math.random() * 6) + 1;
+                renderDiceFace(rnd);
+                playSfx(350 + rnd * 30, 'square', 0.04);
+                if (++c > 8) {
+                    clearInterval(itv);
+                    btn.classList.remove('rolling');
+                    diceVal = Math.floor(Math.random() * 6) + 1;
+                    renderDiceFace(diceVal);
+                    document.getElementById('banner-dice').innerText = diceVal;
+                    rolling = false;
+
+                    if (diceVal === 6) {
+                        playSfx(880, 'triangle', 0.2, 0.1);
+                        vibrate([50, 30, 50]);
+                        document.getElementById('banner-sub').innerText = '🎉 6! Roll again after move';
+                    } else {
+                        document.getElementById('banner-sub').innerText = 'Select your token';
+                    }
+
+                    checkMoves();
+                }
+            }, 65);
+        }
+
+        // ═══════════════════════════════════════════
+        //  CHECK MOVES
+        // ═══════════════════════════════════════════
+        function checkMoves() {
+            const p = players[turnIdx];
+            let canMove = false;
+            gameState[p].forEach((pos, i) => {
+                if ((pos === -1 && diceVal === 6) || (pos >= 0 && pos + diceVal <= 57)) {
+                    document.getElementById(`tk-${p}-${i}`).classList.add('active');
+                    canMove = true;
+                }
+            });
+            if (!canMove) {
+                document.getElementById('banner-sub').innerText = 'No moves available';
+                setTimeout(nextTurn, 1100);
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        //  MOVE TOKEN
+        // ═══════════════════════════════════════════
+        async function moveToken(color, idx) {
+            if (moving || color !== players[turnIdx]) return;
+            const pos = gameState[color][idx];
+            if (pos === -1 && diceVal !== 6) return;
+            if (pos >= 0 && pos + diceVal > 57) return;
+            moving = true;
+
+            document.querySelectorAll('.token').forEach(t => t.classList.remove('active'));
+
+            if (pos === -1) {
+                gameState[color][idx] = 0;
+                render(color, idx);
+                playSfx(600, 'sine', 0.15, 0.08);
+                vibrate(40);
+            } else {
+                for (let i = 0; i < diceVal; i++) {
+                    gameState[color][idx]++;
+                    render(color, idx);
+                    playSfx(500 + gameState[color][idx] * 8, 'sine', 0.08);
+                    await new Promise(r => setTimeout(r, 185));
+                }
+            }
+
+            // Check win
+            if (gameState[color].every(p => p === 57) && !winners.includes(color)) {
+                winners.push(color);
+                const rank = winners.length;
+                const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+                const badge = document.getElementById(`rank-${color}`);
+                badge.innerText = medals[rank - 1] || rank;
+                badge.style.display = 'flex';
+                playWin();
+                vibrate(500);
+
+                if (winners.length >= players.length - 1) {
+                    setTimeout(showFinalResults, 800);
+                    return;
+                }
+            }
+
+            moving = false;
+            if (diceVal !== 6) {
+                nextTurn();
+            } else {
+                document.getElementById('banner-sub').innerText = '🎉 6! Roll again';
+                document.getElementById('banner-dice').innerText = '–';
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        //  RENDER
+        // ═══════════════════════════════════════════
+        function render(c, i) {
+            const p = gameState[c][i];
+            const t = document.getElementById(`tk-${c}-${i}`);
+            if (p === -1) document.getElementById(`s-${c}-${i}`).appendChild(t);
+            else if (p === 57) t.style.display = 'none';
+            else if (p < 51) document.getElementById(`c-p-${(p + startIdx[c]) % 52}`).appendChild(t);
+            else document.getElementById(`c-h-${c}-${p - 51}`).appendChild(t);
+        }
+
+        // ═══════════════════════════════════════════
+        //  TURN MANAGEMENT
+        // ═══════════════════════════════════════════
+        function nextTurn() {
+            do {
+                turnIdx = (turnIdx + 1) % players.length;
+            } while (winners.includes(players[turnIdx]));
+            diceVal = 0;
+            document.getElementById('banner-dice').innerText = '–';
+            updateTurn();
+            vibrate(40);
+        }
+
+        const colorEmoji = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
+
+        function updateTurn() {
+            const c = players[turnIdx];
+            const hex = colorHex[c];
+
+            // Banner
+            const banner = document.getElementById('turn-banner');
+            banner.style.background = `linear-gradient(135deg, ${hex}22, ${hex}44)`;
+            banner.style.borderLeft = `4px solid ${hex}`;
+            banner.style.boxShadow = `0 4px 20px ${hex}33`;
+
+            document.getElementById('banner-icon').innerText = colorEmoji[c];
+            document.getElementById('banner-icon').style.borderColor = hex;
+            document.getElementById('banner-name').innerText = c.toUpperCase() + "'S TURN";
+            document.getElementById('banner-sub').innerText = 'Tap dice to roll';
+
+            // Restart banner animation
+            banner.style.animation = 'none';
+            banner.offsetHeight; // reflow
+            banner.style.animation = 'slideDown 0.3s ease';
+
+            // ── Dice: fixed viewport positioning using real screen coords ──
+            // getBoundingClientRect() gives us the board's actual position on screen.
+            const rect = document.getElementById('board-wrapper').getBoundingClientRect();
+            const dSize = 62;  // dice area size in px
+            const margin = 6;   // gap between board edge and dice
+
+            // Vertical center aligned with each home zone (20% / 80% of board height)
+            const topForRed = rect.top + rect.height * 0.20 - dSize / 2;
+            const topForBlue = rect.top + rect.height * 0.80 - dSize / 2;
+
+            // Ideal positions outside the board
+            const idealLeft = rect.left - dSize - margin;  // left of board
+            const idealRight = rect.right + margin;           // right of board
+
+            // Clamp so dice stays on screen (min 4px from viewport edge)
+            const safeLeft = Math.max(4, idealLeft);
+            const safeRight = Math.min(window.innerWidth - dSize - 4, idealRight);
+
+            const dicePositions = {
+                red: { top: topForRed, left: safeLeft },  // top-left  → LEFT
+                green: { top: topForRed, left: safeRight },  // top-right → RIGHT
+                yellow: { top: topForBlue, left: safeRight },  // bot-right → RIGHT
+                blue: { top: topForBlue, left: safeLeft },  // bot-left  → LEFT
+            };
+
+            const diceArea = document.getElementById('dice-area');
+            diceArea.style.top = dicePositions[c].top + 'px';
+            diceArea.style.left = dicePositions[c].left + 'px';
+
+            // Dice glow matches current player
+            const diceBtn = document.getElementById('dice-btn');
+            diceBtn.style.boxShadow = `0 6px 20px rgba(0,0,0,0.6), 0 0 0 3px ${hex}77`;
+            diceBtn.style.borderColor = hex;
+
+            // Board outer glow matches player
+            document.getElementById('board-wrapper').style.boxShadow =
+                `0 0 40px ${hex}33, 0 8px 32px rgba(0,0,0,0.6)`;
+        }
+
+        // ═══════════════════════════════════════════
+        //  WIN SCREEN + CONFETTI
+        // ═══════════════════════════════════════════
+        function showFinalResults() {
+            spawnConfetti();
+
+            const list = document.getElementById('rank-list');
+            const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+            list.innerHTML = '';
+
+            // Add remaining losers
+            const remaining = players.filter(p => !winners.includes(p));
+            const allRanked = [...winners, ...remaining];
+
+            allRanked.forEach((c, i) => {
+                const card = document.createElement('div');
+                card.className = 'rank-card';
+                card.style.animationDelay = `${i * 0.12}s`;
+                card.style.borderColor = i === 0 ? colorHex[c] + '66' : 'rgba(255,255,255,0.06)';
+                card.innerHTML = `
+            <span class="rank-medal">${medals[i] || (i + 1) + 'th'}</span>
+            <span class="rank-color-dot" style="background:${colorHex[c]}"></span>
+            <span class="rank-player-name">${c.toUpperCase()}</span>
+        `;
+                list.appendChild(card);
+            });
+
+            document.getElementById('win-modal').style.display = 'flex';
+        }
+
+        function spawnConfetti() {
+            const box = document.getElementById('confetti-box');
+            const colors = ['#D4AF37', '#E63946', '#2DC653', '#F4A716', '#2979FF', '#fff', '#ff69b4'];
+            for (let i = 0; i < 60; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti-piece';
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const size = Math.random() * 8 + 5;
+                p.style.cssText = `
+            left:${Math.random() * 100}%;
+            width:${size}px; height:${size * 1.4}px;
+            background:${color};
+            border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+            animation-duration:${Math.random() * 2 + 2}s;
+            animation-delay:${Math.random() * 2}s;
+        `;
+                box.appendChild(p);
+            }
+        }
+    </script>
+
+</body>
+
+</html>
